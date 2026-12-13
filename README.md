@@ -1,89 +1,10 @@
-# NEXT SESSION: Performance Optimization TODO
-
-Current Lighthouse/PageSpeed context reported by the user on June 2, 2026:
-
-- Performance: 61
-- Accessibility: 96
-- Best Practices: 100
-- SEO: 100
-- FCP: 0.8s
-- LCP: 1.4s
-- TBT: 1820ms
-- CLS: 0
-- Speed Index: 2.2s
-
-Primary optimization opportunities to address next:
-
-1. Google Analytics / gtag
-   - Completed: the existing direct GA4 implementation is consent-gated, asynchronous, disabled outside production by default, and sends one explicit sanitized page view.
-   - Maintenance and GA4 Admin instructions live in `docs/analytics.md`.
-
-2. Improve LCP image priority
-   - LCP element reported: `/images/notebook-2.png`, rendered as `img.hero__laptop` in the hero.
-   - Recommended fix: add `fetchpriority="high"` and `decoding="async"`; keep `loading="eager"` and keep it discoverable in initial HTML.
-   - Expected result: better LCP prioritization.
-
-3. Convert heavy images to modern formats
-   - Images flagged by Lighthouse:
-     - `/images/how-it-works.png`
-     - `/images/the-ipnite-dream.png`
-     - `/images/notebook-1.png`
-     - `/images/notebook-2.png`
-     - `/images/cerebro.png`
-     - `/images/captura-1.png`
-     - `/images/captura-2.png`
-     - `/images/captura-3.png`
-   - Recommended fix: generate WebP or AVIF versions, then either replace `src` values or use `<picture>` with PNG fallback.
-   - Expected result: lower transfer size and improved image delivery audit.
-
-4. Improve font delivery
-   - Current issue: Google Fonts is in the critical request chain via `@import` in `src/styles/global.css`.
-   - Quick fix: add preconnect hints for `https://fonts.googleapis.com` and `https://fonts.gstatic.com` with `crossorigin`.
-   - Better fix: self-host Roboto and Roboto Slab as WOFF2 and remove the Google Fonts import.
-   - Expected result: shorter external critical chain and more reliable FCP/LCP.
-
-5. Analytics maintenance
-   - Relevant files: `public/ipnite-analytics.js` and `docs/analytics.md`.
-   - Tracking observers initialize only after consent and only on approved environments.
-
-6. Cache TTL limitations
-   - Lighthouse reports 10 minute cache TTL on public image assets.
-   - Site is deployed via GitHub Pages, so cache headers are mostly platform-controlled.
-   - Potential fix: move important images through an asset pipeline or use versioned/hashed filenames.
-   - Expected result: better repeat-visit caching.
-
-7. Navbar language contrast
-   - Accessibility warning for inactive `ES` and `PT` language links.
-   - Relevant file: `src/layouts/Navbar.astro`.
-   - Recommended fix: darken `.site-nav__langs a` from `#938d8e` to a more contrast-safe color such as `#6b6264` or `#6b2a2f`.
-   - Expected result: accessibility score should move closer to 100.
-
-Recommended order next time:
-
-1. Lazy-load Google Analytics and defer internal tracking.
-2. Add LCP image `fetchpriority="high"` and `decoding="async"`.
-3. Add font preconnect hints or implement local font hosting.
-4. Fix navbar language contrast.
-5. Convert and validate heavy images as a dedicated pass.
-6. Revisit cache TTL after image work.
-
-Always run before committing:
-
-```bash
-npm run build
-```
-
-After deploy, re-test with Lighthouse/PageSpeed and compare: Performance score, TBT, LCP render delay, unused JavaScript warning, image delivery warning, font critical chain, and accessibility contrast.
-
----
-
 # IPnite Web
 
 Static marketing website for IPnite, built with Astro, Tailwind, and a small amount of React. The site is deployed to GitHub Pages from the `main` branch.
 
 ## What This Site Is
 
-IPnite is an AI-assisted patent preparation platform. The public website explains the product, positioning, pricing, trust/legal notes, learning content, FAQs, and localized pages for English, Spanish, and Portuguese.
+IPnite is an intellectual-property management platform built as a set of AI agents (patent drafting, prior-art search, portfolio tracking, with filing at IP offices planned next). The public website explains the product, positioning, pricing, trust/legal notes, learning content, FAQs, and localized pages for English, Spanish, and Portuguese. The target market is Latin America including Brazil; English pages are kept as `x-default`.
 
 The site is intentionally static. It is meant to be fast, indexable, and easy for search engines and generative engines to understand.
 
@@ -102,6 +23,46 @@ Key files:
 - `tailwind.config.mjs`: Tailwind configuration.
 - `tsconfig.json`: TypeScript/Astro config.
 - `.github/workflows/deploy.yml`: GitHub Pages build and deploy workflow.
+
+## Repository Layout
+
+Generated from disk on 2026-12-13; `node_modules`, `dist`, `.astro`, and `.git` omitted.
+
+```
+web/
+├── astro.config.mjs, tailwind.config.mjs, tsconfig.json, package.json
+├── .env, .env.example           PUBLIC_WEB3FORMS_KEY only
+├── CLAUDE.md                    Analytics tracking notes for agents
+├── README.md
+├── .github/workflows/deploy.yml GitHub Pages build and deploy on push to main
+│
+├── src/
+│   ├── pages/                   Astro routes: index, about-us, faqs, learn, privacy, terms,
+│   │   │                        coming-soon, contact, journey guides, llms.txt.ts, llms-full.txt.ts,
+│   │   │                        [...slug].astro (SEO pages) and [topic].astro (SEO cluster)
+│   │   ├── es/                  Spanish routes (same set, localized slugs)
+│   │   ├── pt-br/               Brazilian Portuguese routes
+│   │   └── go/                  idea.astro, filed.astro (journey entry points)
+│   ├── layouts/                 BaseLayout.astro (head, hreflang, JSON-LD, analytics), Navbar, Footer
+│   ├── components/              Landing sections, SeoPage, FaqPage, LearnLanding, PricingSection…
+│   │   ├── cluster/             ClusterPage.astro (SEO cluster template)
+│   │   └── journey/             Journey guide sections
+│   ├── config/                  pricing.ts (only hand-edited price source, also feeds TheDrafter),
+│   │                            brand.ts, trustedOrganizations.ts
+│   ├── data/                    routes.ts (localized URLs), seoContent.ts, structuredData.ts,
+│   │   │                        journeys.ts, journeySchema.ts
+│   │   ├── seo/                 product, audience, jurisdictions, articles-{en,es,pt}
+│   │   └── cluster/             manifest.ts (release calendar), types.ts, vendors.ts, index.ts, pages/
+│   └── styles/                  global.css, journey.css
+│
+├── public/                      robots.txt, CNAME, ipnite-analytics.js, images/, icons/, logos
+├── scripts/                     seo-audit.mjs, analytics-audit.mjs, cluster-qa.mjs
+├── docs/                        SEO-PROXIMA-SESION.md, seo-cluster-2026.md, comparison-review-2026.md,
+│   │                            analytics.md
+│   └── newsletter/              HTML templates (welcome and newsletter in es, en, pt-br)
+├── design-assets/               Extracted original design files (icons, images, logos, fonts)
+└── _legacy/                     Older React/Tailwind sections, not routed
+```
 
 ## Commands
 
@@ -279,7 +240,7 @@ Relevant file:
 src/components/ContactSection.astro
 ```
 
-This is a static HTML form using `method="post"` and `action="#contact"`. It does not currently submit to a backend or email provider.
+The form posts to Web3Forms. Its `action` is `https://api.web3forms.com/submit` and the public access key from `PUBLIC_WEB3FORMS_KEY` (`.env` locally, a GitHub Actions variable in CI; see `.env.example`) travels in a hidden `access_key` field, so the form also works without JavaScript. With JavaScript, the inline script sends the same payload as JSON with `fetch`, a `botcheck` honeypot blocks simple bots, a localized confirmation is shown on `success: true` and the analytics event `generate_lead` is emitted; on failure the page shows an error with `info@ipnite.com` as fallback. No form values reach Analytics. Details in `docs/analytics.md`.
 
 There is also an older/unused React component:
 
@@ -409,7 +370,7 @@ Many components also include local `<style>` blocks and Tailwind utility classes
 
 ## Current Known Caveats
 
-- The contact form has no email backend: it opens the visitor's email app with the message ready to send to info@ipnite.com (`mailto:`).
+- The contact form depends on Web3Forms and on `PUBLIC_WEB3FORMS_KEY` being present at build time; without the key the submission fails and the page falls back to the `info@ipnite.com` link.
 - Google Analytics currently loads in the initial page path and should be deferred in a future performance pass.
 - Some image assets are PNG and should be converted to WebP/AVIF.
 - Google Fonts should ideally be self-hosted or preconnected.
@@ -438,3 +399,82 @@ git push origin main
 ```
 
 GitHub Actions will build and deploy to GitHub Pages.
+
+## Pending: Performance Optimization
+
+Moved here from the top of this file on 2026-12-13; content unchanged.
+
+Current Lighthouse/PageSpeed context reported by the user on June 2, 2026:
+
+- Performance: 61
+- Accessibility: 96
+- Best Practices: 100
+- SEO: 100
+- FCP: 0.8s
+- LCP: 1.4s
+- TBT: 1820ms
+- CLS: 0
+- Speed Index: 2.2s
+
+Primary optimization opportunities to address next:
+
+1. Google Analytics / gtag
+   - Completed: the existing direct GA4 implementation is consent-gated, asynchronous, disabled outside production by default, and sends one explicit sanitized page view.
+   - Maintenance and GA4 Admin instructions live in `docs/analytics.md`.
+
+2. Improve LCP image priority
+   - LCP element reported: `/images/notebook-2.png`, rendered as `img.hero__laptop` in the hero.
+   - Recommended fix: add `fetchpriority="high"` and `decoding="async"`; keep `loading="eager"` and keep it discoverable in initial HTML.
+   - Expected result: better LCP prioritization.
+
+3. Convert heavy images to modern formats
+   - Images flagged by Lighthouse:
+     - `/images/how-it-works.png`
+     - `/images/the-ipnite-dream.png`
+     - `/images/notebook-1.png`
+     - `/images/notebook-2.png`
+     - `/images/cerebro.png`
+     - `/images/captura-1.png`
+     - `/images/captura-2.png`
+     - `/images/captura-3.png`
+   - Recommended fix: generate WebP or AVIF versions, then either replace `src` values or use `<picture>` with PNG fallback.
+   - Expected result: lower transfer size and improved image delivery audit.
+
+4. Improve font delivery
+   - Current issue: Google Fonts is in the critical request chain via `@import` in `src/styles/global.css`.
+   - Quick fix: add preconnect hints for `https://fonts.googleapis.com` and `https://fonts.gstatic.com` with `crossorigin`.
+   - Better fix: self-host Roboto and Roboto Slab as WOFF2 and remove the Google Fonts import.
+   - Expected result: shorter external critical chain and more reliable FCP/LCP.
+
+5. Analytics maintenance
+   - Relevant files: `public/ipnite-analytics.js` and `docs/analytics.md`.
+   - Tracking observers initialize only after consent and only on approved environments.
+
+6. Cache TTL limitations
+   - Lighthouse reports 10 minute cache TTL on public image assets.
+   - Site is deployed via GitHub Pages, so cache headers are mostly platform-controlled.
+   - Potential fix: move important images through an asset pipeline or use versioned/hashed filenames.
+   - Expected result: better repeat-visit caching.
+
+7. Navbar language contrast
+   - Accessibility warning for inactive `ES` and `PT` language links.
+   - Relevant file: `src/layouts/Navbar.astro`.
+   - Recommended fix: darken `.site-nav__langs a` from `#938d8e` to a more contrast-safe color such as `#6b6264` or `#6b2a2f`.
+   - Expected result: accessibility score should move closer to 100.
+
+Recommended order next time:
+
+1. Lazy-load Google Analytics and defer internal tracking.
+2. Add LCP image `fetchpriority="high"` and `decoding="async"`.
+3. Add font preconnect hints or implement local font hosting.
+4. Fix navbar language contrast.
+5. Convert and validate heavy images as a dedicated pass.
+6. Revisit cache TTL after image work.
+
+Always run before committing:
+
+```bash
+npm run build
+```
+
+After deploy, re-test with Lighthouse/PageSpeed and compare: Performance score, TBT, LCP render delay, unused JavaScript warning, image delivery warning, font critical chain, and accessibility contrast.
